@@ -1,39 +1,41 @@
 <?php
-
 declare(strict_types=1);
 
 use Pimple\Container;
-
 use Illuminate\Database\Capsule\Manager as Capsule;
 
-$capsule = new Capsule; 
-$capsule->addConnection(array(
+// Ambil nilai dari $_ENV (Dotenv harus sudah di-load)
+$dbHost = $_ENV['DB_HOST'] ?? getenv('DB_HOST') ?? '127.0.0.1';
+$dbName = $_ENV['DB_NAME'] ?? getenv('DB_NAME') ?? 'slim_crud';
+$dbUser = $_ENV['DB_USER'] ?? getenv('DB_USER') ?? 'root';
+$dbPass = $_ENV['DB_PASS'] ?? getenv('DB_PASS') ?? '';
+$dbPort = $_ENV['DB_PORT'] ?? getenv('DB_PORT') ?? '3306';
 
-	'driver'    => 'mysql',		 
-	'host'      => $_ENV['DB_HOST'],		 
-	'database'  => $_ENV['DB_NAME'],		 
-	'username'  => $_ENV['DB_USER'],		 
-	'password'  => $_ENV['DB_PASS'],		 
-	'charset'   => 'utf8mb4',		 
-	'collation' => 'utf8mb4_unicode_ci',		 
-	'prefix'    => '',
-	'port'      => $_ENV['DB_PORT']
-));
+// Setup Eloquent (Capsule)
+$capsule = new Capsule();
+$capsule->addConnection([
+    'driver'    => 'mysql',
+    'host'      => $dbHost,
+    'database'  => $dbName,
+    'username'  => $dbUser,
+    'password'  => $dbPass,
+    'charset'   => 'utf8mb4',
+    'collation' => 'utf8mb4_unicode_ci',
+    'prefix'    => '',
+    'port'      => (int)$dbPort,
+]);
 $capsule->setAsGlobal();
 $capsule->bootEloquent();
 
-/** @var Container $container */
-$container['db'] = static function (): PDO {
-    $dsn = sprintf(
-        'mysql:host=%s;dbname=%s;charset=utf8mb4;port=%s;collation=utf8mb4_unicode_ci',
-        $_ENV['DB_HOST'],
-        $_ENV['DB_NAME'],
-        $_ENV['DB_PORT']
-    );
-    $pdo = new PDO($dsn, $_ENV['DB_USER'], $_ENV['DB_PASS']);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-    $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
-
-    return $pdo;
-};
+// Pastikan $container tersedia (didefinisikan di Container.php)
+if (isset($container) && $container instanceof Container) {
+    /** @var Container $container */
+    $container['db'] = static function () use ($dbHost, $dbName, $dbUser, $dbPass, $dbPort) : PDO {
+        $dsn = sprintf('mysql:host=%s;dbname=%s;port=%s;charset=utf8mb4', $dbHost, $dbName, $dbPort);
+        $pdo = new PDO($dsn, $dbUser, $dbPass);
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+        $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+        return $pdo;
+    };
+}

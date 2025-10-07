@@ -1,15 +1,29 @@
 <?php
 namespace App\Model;
-use Illuminate\Database\Eloquent\Model as Eloquent;
 
-class Role extends Eloquent {
+use Illuminate\Database\Eloquent\Model;
 
-	/**
-	 * The database table used by the model.
-	 *
-	 * @var string
-	 */
-	protected $table = 'roles';
+class Role extends Model
+{
+    protected $table = 'roles';
+    protected $fillable = ['name'];
+    public $timestamps = true;
 
-	protected $guarded = [];
+    public function roleUsers()
+    {
+        return $this->hasMany(RoleUser::class, 'role_id');
+    }
+
+    public function users()
+    {
+        // relasi tidak langsung, lewat RoleUser
+        return $this->hasManyThrough(
+            User::class,
+            RoleUser::class,
+            'role_id',  // foreign key di role_user
+            'id',       // foreign key di users
+            'id',       // local key di roles
+            'user_id'   // local key di role_user
+        );
+    }
 }

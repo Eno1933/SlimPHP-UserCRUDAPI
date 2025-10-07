@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 use Slim\App;
@@ -8,20 +7,26 @@ use Slim\Views\TwigMiddleware;
 use Selective\BasePath\BasePathMiddleware;
 
 return function (App $app, $customErrorHandler): void {
+    // Routing & base path
     $app->addRoutingMiddleware();
     $app->add(new BasePathMiddleware($app));
 
+    // Body parsing
     $app->addBodyParsingMiddleware();
+
+    // Error middleware
     $displayError = filter_var(
-        $_SERVER['DISPLAY_ERROR_DETAILS'] ?? false,
+        $_ENV['APP_DEBUG'] ?? ($_SERVER['APP_DEBUG'] ?? false),
         FILTER_VALIDATE_BOOLEAN
     );
+
     $errorMiddleware = $app->addErrorMiddleware($displayError, true, true);
-    $errorMiddleware->setDefaultErrorHandler($customErrorHandler);
 
-    // Create Twig
+    if (is_callable($customErrorHandler)) {
+        $errorMiddleware->setDefaultErrorHandler($customErrorHandler);
+    }
+
+    // Twig
     $twig = Twig::create(__DIR__ . '/../View/', ['cache' => false]);
-
-    // Add Twig-View Middleware
     $app->add(TwigMiddleware::create($app, $twig));
 };
